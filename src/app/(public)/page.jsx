@@ -4,10 +4,10 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Search, Sparkles, Star, Heart, ArrowRight, ShieldCheck, Truck, Users, Award, Clock, Flame, Zap, Brain } from "lucide-react";
-import PublicNavbar from "@/components/public/Navbar";
 import PublicNewsletter from "@/components/public/Newsletter";
 import { mockFoods } from "@/data/foods";
 import { blogs } from "@/data/blogs";
+import ChatAssistant from "@/components/public/menu/ChatAssist";
 
 export default function LandingPage() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -413,7 +413,7 @@ export default function LandingPage() {
           ))}
         </div>
       </section>
-
+      <ChatAssistant></ChatAssistant>
       {/* Newsletter */}
       <section className="py-20 border-t border-slate-900">
         <PublicNewsletter />

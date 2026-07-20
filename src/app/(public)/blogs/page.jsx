@@ -4,7 +4,6 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Search, ChevronDown, Clock, Eye, ThumbsUp, Calendar, ArrowRight, Sparkles, Zap } from "lucide-react";
-import PublicNavbar from "@/components/public/Navbar";
 import PublicNewsletter from "@/components/public/Newsletter";
 import { blogs } from "@/data/blogs";
 
@@ -13,8 +12,8 @@ export default function PublicBlogsPage() {
   const [category, setCategory] = useState("");
 
   const filteredBlogs = blogs.filter(blog => {
-    const matchesSearch = blog.title.toLowerCase().includes(search.toLowerCase()) || 
-                          blog.shortDescription.toLowerCase().includes(search.toLowerCase());
+    const matchesSearch = blog.title.toLowerCase().includes(search.toLowerCase()) ||
+      blog.shortDescription.toLowerCase().includes(search.toLowerCase());
     const matchesCategory = !category || blog.category === category;
     return matchesSearch && matchesCategory;
   });
@@ -26,10 +25,10 @@ export default function PublicBlogsPage() {
 
   return (
     <div className="bg-slate-950 min-h-screen text-slate-100 font-sans">
-      <PublicNavbar />
+
 
       <main className="p-6 max-w-7xl mx-auto space-y-8">
-        
+
         {/* Header */}
         <div className="text-center space-y-2 py-6">
           <h1 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight">Restaurant Blogs</h1>
@@ -63,7 +62,7 @@ export default function PublicBlogsPage() {
                     <span className="flex items-center gap-1"><Clock size={12} /> {featured.readingTime}</span>
                     <span className="flex items-center gap-1"><Eye size={12} /> {featured.views} views</span>
                   </div>
-                  <Link 
+                  <Link
                     href={`/blogs/${featured.id.replace('BLOG-', '')}`}
                     className="flex items-center gap-1 text-sm font-bold text-orange-400 hover:text-orange-300 group"
                   >
@@ -79,17 +78,17 @@ export default function PublicBlogsPage() {
         <div className="bg-slate-800/50 backdrop-blur-md border border-slate-700/50 rounded-2xl p-4 flex flex-col sm:flex-row gap-4 items-center justify-between">
           <div className="relative w-full sm:w-80">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-            <input 
-              type="text" 
+            <input
+              type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search articles..." 
+              placeholder="Search articles..."
               className="w-full bg-slate-900/50 border border-slate-700/50 rounded-xl py-2 pl-9 pr-4 text-white placeholder-slate-400 focus:outline-none focus:border-orange-500/50 transition-all text-xs"
             />
           </div>
 
           <div className="relative w-full sm:w-auto">
-            <select 
+            <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               className="appearance-none w-full sm:w-48 bg-slate-900/50 border border-slate-700/50 rounded-xl py-2 pl-3 pr-8 text-white text-xs focus:outline-none focus:border-orange-500/50 cursor-pointer"
@@ -106,7 +105,7 @@ export default function PublicBlogsPage() {
 
         {/* Main Grid: Articles vs Sidebar */}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          
+
           {/* Article Cards (col-span-3) */}
           <div className="lg:col-span-3">
             {regularBlogs.length === 0 ? (
@@ -133,7 +132,7 @@ export default function PublicBlogsPage() {
                       </div>
                       <div className="flex items-center justify-between border-t border-slate-700/30 pt-4 mt-auto">
                         <span className="text-[10px] text-slate-500 font-medium flex items-center gap-1"><Clock size={10} /> {blog.readingTime}</span>
-                        <Link 
+                        <Link
                           href={`/blogs/${blog.id.replace('BLOG-', '')}`}
                           className="text-xs font-bold text-orange-400 hover:text-orange-300 flex items-center gap-1"
                         >
@@ -149,13 +148,13 @@ export default function PublicBlogsPage() {
 
           {/* Sidebar & AI recommendations (col-span-1) */}
           <div className="lg:col-span-1 space-y-6 flex flex-col">
-            
+
             {/* Popular Topics */}
             <div className="bg-slate-800/50 backdrop-blur-md border border-slate-700/50 rounded-2xl p-5">
               <h3 className="text-sm font-bold text-white mb-4">Popular Topics</h3>
               <div className="flex flex-wrap gap-2">
                 {topics.map((t, idx) => (
-                  <button 
+                  <button
                     key={idx}
                     className="text-xs bg-slate-900/60 border border-slate-700/50 text-slate-300 hover:text-orange-400 hover:border-orange-500/20 px-3 py-1.5 rounded-lg transition-all"
                   >
@@ -168,7 +167,7 @@ export default function PublicBlogsPage() {
             {/* AI Reading Suggestions */}
             <div className="bg-slate-800/50 backdrop-blur-md border border-orange-500/25 rounded-2xl p-5 relative overflow-hidden flex flex-col justify-between shadow-[0_0_30px_rgba(249,115,22,0.15)] flex-1 min-h-[300px]">
               <div className="absolute top-0 right-0 w-64 h-64 bg-orange-500/5 rounded-full blur-[80px] pointer-events-none" />
-              
+
               <div className="relative z-10 flex-1 flex flex-col justify-between">
                 <div>
                   <div className="flex items-start justify-between mb-4">
