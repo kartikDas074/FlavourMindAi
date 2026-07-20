@@ -1,27 +1,54 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Clock, Star, Flame, FlameKind, Sparkles, Zap, Award, BarChart3, MessageSquare } from "lucide-react";
+import { ArrowLeft, Clock, Star, Flame, Sparkles, Zap, Award, BarChart3, MessageSquare } from "lucide-react";
 import PublicNavbar from "@/components/public/Navbar";
-import { mockFoods } from "@/data/foods";
 import Image from "next/image";
+import { getSingleFood } from "@/lib/food"; // তোমার প্রোজেক্টের সঠিক পাথ অনুযায়ী রেখো
+
+// MongoDB Object _id হ্যান্ডেল করার জন্য সেফ আইডি এক্সট্র্যাক্টর
+const getFoodId = (food) => {
+  if (!food?._id) return "";
+  if (typeof food._id === "object" && food._id.$oid) {
+    return food._id.$oid;
+  }
+  return food._id;
+};
 
 export default async function FoodDetailsPage({ params }) {
   const { id } = await params;
-  const food = mockFoods.find(f => f.id === id);
+  let food = null;
+  let relatedFoods = [];
 
+  try {
+    // ডাইনামিক API থেকে সিঙ্গেল ফুড ডেটা ফেচ করা হচ্ছে
+    const res = await getSingleFood(id);
+    if (res && res.success) {
+      food = res.data;
+    }
+  } catch (error) {
+    console.error("Error fetching food details:", error);
+  }
+
+  // যদি খাবার না পাওয়া যায়, তবে Next.js 404 পেজে রিডাইরেক্ট করবে
   if (!food) {
     notFound();
   }
 
-  // Get related foods from same category
-  const relatedFoods = mockFoods.filter(f => f.category === food.category && f.id !== food.id).slice(0, 3);
+  // Related foods-এর ক্ষেত্রেও সেফলি হ্যান্ডেল করা হচ্ছে
+  // নোট: তোমার ব্যাকএন্ডে যদি /foods?category=... ফিল্টার থাকে, তবে ফিউচারে সেখান থেকে আনা আরও ভালো। 
+  // আপাততের জন্য যদি কোনো অ্যারে ব্যাকএন্ড থেকে না আসে, তবে এম্পটি রাখা হলো।
+  if (food.relatedData) {
+    relatedFoods = food.relatedData.slice(0, 3);
+  }
+
+  const currentFoodId = getFoodId(food);
 
   return (
     <div className="bg-slate-950 min-h-screen text-slate-100 font-sans">
       <PublicNavbar />
 
       <main className="p-6 max-w-7xl mx-auto space-y-6">
-        
+
         {/* Back navigation */}
         <div>
           <Link href="/menu" className="flex items-center gap-2 px-3 py-2 bg-slate-800/80 hover:bg-slate-700 border border-slate-700/50 rounded-xl text-slate-300 hover:text-white transition-colors text-xs font-semibold w-fit">
@@ -31,11 +58,17 @@ export default async function FoodDetailsPage({ params }) {
 
         {/* Top Split: Gallery vs Info */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          
+
           {/* Gallery / Cover Image */}
           <div className="space-y-4">
             <div className="relative w-full aspect-square md:h-[450px] rounded-2xl overflow-hidden border border-slate-700/50 bg-slate-900">
-              <Image src={food.image} alt={food.name} fill className="object-cover" />
+              <Image
+                src={food.image || "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?q=80&w=600"}
+                alt={food.name}
+                fill
+                priority
+                className="object-cover"
+              />
               {food.todaySpecial && (
                 <span className="absolute top-4 left-4 text-xs font-bold text-orange-400 bg-orange-500/10 px-3 py-1 rounded-full border border-orange-500/20 backdrop-blur-md flex items-center gap-1 uppercase tracking-wider">
                   <Flame size={12} className="fill-orange-400" /> Special Offer
@@ -43,9 +76,9 @@ export default async function FoodDetailsPage({ params }) {
               )}
             </div>
 
-            {/* Gallery Thumbnails (Simulated) */}
+            {/* Gallery Thumbnails */}
             <div className="flex gap-3 overflow-x-auto pb-2">
-              {[food.image, food.image, food.image].map((img, idx) => (
+              {[food.image, food.image, food.image].filter(Boolean).map((img, idx) => (
                 <div key={idx} className="relative w-24 h-20 rounded-xl overflow-hidden border border-slate-700/50 shrink-0 cursor-pointer hover:border-orange-500 transition-colors">
                   <Image src={img} alt="Thumbnail preview" fill className="object-cover" />
                 </div>
@@ -69,15 +102,15 @@ export default async function FoodDetailsPage({ params }) {
               <div className="flex flex-wrap gap-3">
                 <div className="bg-slate-900 border border-slate-700/50 rounded-xl px-4 py-2 flex items-center gap-2">
                   <Star size={14} className="text-amber-400 fill-amber-400" />
-                  <span className="text-xs text-slate-300 font-bold">{food.rating} Rating</span>
+                  <span className="text-xs text-slate-300 font-bold">{food.rating || 0} Rating</span>
                 </div>
                 <div className="bg-slate-900 border border-slate-700/50 rounded-xl px-4 py-2 flex items-center gap-2">
                   <Clock size={14} className="text-blue-400" />
-                  <span className="text-xs text-slate-300 font-semibold">{food.cookingTime} mins prep</span>
+                  <span className="text-xs text-slate-300 font-semibold">{food.cookingTime || 0} mins prep</span>
                 </div>
                 <div className="bg-slate-900 border border-slate-700/50 rounded-xl px-4 py-2 flex items-center gap-2">
                   <BarChart3 size={14} className="text-purple-400" />
-                  <span className="text-xs text-slate-300 font-semibold">{food.calories} calories</span>
+                  <span className="text-xs text-slate-300 font-semibold">{food.calories || 0} calories</span>
                 </div>
               </div>
 
@@ -108,18 +141,22 @@ export default async function FoodDetailsPage({ params }) {
                   <div className="flex justify-between"><span>Protein</span><span className="font-bold text-white">{food.nutrition?.protein || "N/A"}</span></div>
                   <div className="flex justify-between"><span>Fat</span><span className="font-bold text-white">{food.nutrition?.fat || "N/A"}</span></div>
                   <div className="flex justify-between"><span>Carbs</span><span className="font-bold text-white">{food.nutrition?.carbs || "N/A"}</span></div>
-                  <div className="flex justify-between"><span>Calories</span><span className="font-bold text-white">{food.nutrition?.calories || "N/A"}</span></div>
+                  <div className="flex justify-between"><span>Calories</span><span className="font-bold text-white">{food.nutrition?.calories || food.calories || "N/A"}</span></div>
                 </div>
               </div>
 
               <div className="bg-slate-900 border border-slate-700/50 rounded-2xl p-4">
                 <span className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Ingredients</span>
                 <div className="flex flex-wrap gap-1.5">
-                  {food.ingredients?.map((ing, i) => (
-                    <span key={i} className="bg-slate-800 text-slate-300 border border-slate-700/50 px-2 py-0.5 rounded text-[10px]">
-                      {ing}
-                    </span>
-                  ))}
+                  {food.ingredients && food.ingredients.length > 0 ? (
+                    food.ingredients.map((ing, i) => (
+                      <span key={i} className="bg-slate-800 text-slate-300 border border-slate-700/50 px-2 py-0.5 rounded text-[10px]">
+                        {ing}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-xs text-slate-500">No ingredients specified</span>
+                  )}
                 </div>
               </div>
             </div>
@@ -129,8 +166,8 @@ export default async function FoodDetailsPage({ params }) {
 
         {/* Bottom split: Reviews vs AI Panel */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-12">
-          
-          {/* Reviews Preview (col-span-2) */}
+
+          {/* Reviews Preview */}
           <div className="lg:col-span-2 space-y-6">
             <h3 className="text-xl font-bold text-white flex items-center gap-2">
               <MessageSquare className="text-orange-400" size={20} /> Customer Reviews
@@ -139,7 +176,7 @@ export default async function FoodDetailsPage({ params }) {
             <div className="divide-y divide-slate-800 border border-slate-700/50 rounded-2xl overflow-hidden bg-slate-800/40 backdrop-blur-md">
               {food.reviews && food.reviews.length > 0 ? (
                 food.reviews.map((rev) => (
-                  <div key={rev.id} className="p-5 space-y-3">
+                  <div key={rev.id || rev._id || rev.author} className="p-5 space-y-3">
                     <div className="flex justify-between items-start gap-4">
                       <div>
                         <h4 className="text-sm font-bold text-slate-200">{rev.author}</h4>
@@ -162,11 +199,11 @@ export default async function FoodDetailsPage({ params }) {
             </div>
           </div>
 
-          {/* AI Helper Panel (col-span-1) */}
-          <div className="lg:col-span-1">
+          {/* AI Helper Panel */}
+          {/* <div className="lg:col-span-1">
             <div className="bg-slate-800/50 backdrop-blur-md border border-orange-500/20 rounded-2xl p-6 relative overflow-hidden group h-full flex flex-col justify-between shadow-[0_0_30px_rgba(249,115,22,0.15)]">
               <div className="absolute top-0 right-0 w-64 h-64 bg-orange-500/10 rounded-full blur-[80px] pointer-events-none" />
-              
+
               <div className="relative z-10 flex-1 flex flex-col justify-between">
                 <div>
                   <div className="flex items-start justify-between mb-6">
@@ -186,7 +223,7 @@ export default async function FoodDetailsPage({ params }) {
 
                   <div className="space-y-4 mb-6">
                     {["Generate Better Description", "AI Food Recommendation", "Review Summary", "Healthier Alternative"].map((act, i) => (
-                      <button 
+                      <button
                         key={i}
                         disabled
                         className="w-full flex items-center gap-2 p-3 bg-slate-900/60 border border-slate-700/50 rounded-xl text-slate-400 opacity-60 cursor-not-allowed hover:bg-slate-800 transition-colors text-xs font-semibold"
@@ -202,7 +239,7 @@ export default async function FoodDetailsPage({ params }) {
                 </button>
               </div>
             </div>
-          </div>
+          </div> */}
 
         </div>
 
@@ -212,32 +249,35 @@ export default async function FoodDetailsPage({ params }) {
             <h3 className="text-xl font-bold text-white flex items-center gap-2">
               <Award className="text-orange-400" size={20} /> You Might Also Like
             </h3>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {relatedFoods.map((rel) => (
-                <div key={rel.id} className="bg-slate-800/50 backdrop-blur-md border border-slate-700/50 rounded-2xl overflow-hidden hover:border-orange-500/30 transition-all flex flex-col justify-between group">
-                  <div className="relative w-full aspect-video">
-                    <Image src={rel.image} alt={rel.name} fill className="object-cover" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent" />
-                  </div>
-                  <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                    <div>
-                      <h3 className="text-base font-bold text-white group-hover:text-orange-400 transition-colors line-clamp-1">{rel.name}</h3>
-                      <p className="text-xs text-slate-400 mt-1 line-clamp-2">{rel.description}</p>
+              {relatedFoods.map((rel) => {
+                const relId = getFoodId(rel);
+                return (
+                  <div key={relId || rel.name} className="bg-slate-800/50 backdrop-blur-md border border-slate-700/50 rounded-2xl overflow-hidden hover:border-orange-500/30 transition-all flex flex-col justify-between group">
+                    <div className="relative w-full aspect-video">
+                      <Image src={rel.image || "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?q=80&w=400"} alt={rel.name} fill className="object-cover" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent" />
                     </div>
-                    <div className="flex items-center justify-between border-t border-slate-700/30 pt-3">
-                      <span className="text-sm font-extrabold text-emerald-400">${rel.price}</span>
-                      <span className="flex items-center gap-1 text-xs text-amber-400 font-bold"><Star size={12} className="fill-current" /> {rel.rating}</span>
+                    <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                      <div>
+                        <h3 className="text-base font-bold text-white group-hover:text-orange-400 transition-colors line-clamp-1">{rel.name}</h3>
+                        <p className="text-xs text-slate-400 mt-1 line-clamp-2">{rel.description}</p>
+                      </div>
+                      <div className="flex items-center justify-between border-t border-slate-700/30 pt-3">
+                        <span className="text-sm font-extrabold text-emerald-400">${rel.price}</span>
+                        <span className="flex items-center gap-1 text-xs text-amber-400 font-bold"><Star size={12} className="fill-current" /> {rel.rating || 0}</span>
+                      </div>
+                      <Link
+                        href={`/menu/${relId}`}
+                        className="w-full text-center py-2 bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-200 rounded-xl text-xs font-bold transition-all block"
+                      >
+                        View Details
+                      </Link>
                     </div>
-                    <Link 
-                      href={`/menu/${rel.id}`} 
-                      className="w-full text-center py-2 bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-200 rounded-xl text-xs font-bold transition-all block"
-                    >
-                      View Details
-                    </Link>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}

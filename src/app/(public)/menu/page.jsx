@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Star, Clock, Flame, ChevronLeft, ChevronRight, Eye, Sparkles, Zap, Heart, Shield } from "lucide-react";
 import MenuSidebar from "@/components/public/menu/MenuSidebar";
 import MenuFilterBar from "@/components/public/menu/MenuFilterBar";
-import { getFoods } from "@/lib/food"; // তোমার এপিআই ফাংশন ফাইল পাথ অনুযায়ী এটি চেক করে নিও
+import { getFoods } from "@/lib/food"; // তোমার প্রোজেক্টের সঠিক পাথ অনুযায়ী রেখো
 
 export default function ExploreMenuPage() {
   const [search, setSearch] = useState("");
@@ -23,12 +23,12 @@ export default function ExploreMenuPage() {
   });
   const [loading, setLoading] = useState(true);
 
-  // ব্যাকএন্ড থেকে ডাইনামিক ডেটা ফেচ করার ফাংশন
+  // ব্যাকএন্ড থেকে ডেটা আনার মেইন ফাংশন
   const fetchDynamicFoods = async () => {
     try {
       setLoading(true);
 
-      // ব্যাকএন্ড কোড অনুযায়ী category "All" হলে ফিল্টার প্যারামিটারে কিছু পাঠানো যাবে না
+      // ক্যাটাগরি "All" হলে ব্যাকএন্ডে খালি স্ট্রিং যাবে যাতে সব ক্যাটাগরি আসে
       const selectedCategory = category === "All" ? "" : category;
 
       const res = await getFoods({
@@ -36,36 +36,42 @@ export default function ExploreMenuPage() {
         limit: itemsPerPage,
         search: search,
         category: selectedCategory,
-        status: "active", // শুধুমাত্র একটিভ খাবারগুলো দেখানোর জন্য
+        status: "available", // তোমার ডাটাবেজের স্ট্যাটাস 'available', তাই এটা ফিক্সড করা হলো
         sortBy: "createdAt",
         order: "desc"
       });
 
-      if (res.success) {
-        setFoods(res.data);
-        setPagination(res.pagination);
+      if (res && res.success) {
+        setFoods(res.data || []);
+        setPagination(res.pagination || { total: 0, page: 1, limit: 8, totalPages: 1 });
       }
     } catch (error) {
-      console.error("Error loading dynamic menu items:", error);
+      console.error("Error fetching foods from server:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  // সার্চ বা ক্যাটাগরি চেঞ্জ হলে পেজ ১ নম্বর এ রিসেট হবে এবং ডেটা রি-ফেচ হবে
+  // সার্চ বা ক্যাটাগরি ফিল্টার চেঞ্জ হলে পেজ ১ এ রিসেট হবে এবং নতুন ডেটা আসবে
   useEffect(() => {
-    setCurrentPage(1);
-    fetchDynamicFoods();
+    if (currentPage === 1) {
+      fetchDynamicFoods();
+    } else {
+      setCurrentPage(1);
+    }
   }, [search, category]);
 
-  // পেজ নম্বর চেঞ্জ হলে ডেটা রি-ফেচ হবে
+  // পেজ নম্বর চেঞ্জ হলে এই ইফেক্ট কাজ করবে
   useEffect(() => {
     fetchDynamicFoods();
   }, [currentPage]);
 
-  // MongoDB Object _id অথবা স্ট্রিং আইডি এক্সট্র্যাক্ট করার সেফ মেথড
-  const getFoodIdString = (food) => {
-    if (typeof food._id === "object" && food._id?.$oid) return food._id.$oid;
+  // MongoDB Object _id হ্যান্ডেল করার জন্য সেফ আইডি ফাংশন
+  const getFoodId = (food) => {
+    if (!food?._id) return "";
+    if (typeof food._id === "object" && food._id.$oid) {
+      return food._id.$oid;
+    }
     return food._id;
   };
 
@@ -95,20 +101,20 @@ export default function ExploreMenuPage() {
           {/* Main menu grid (col-span-3) */}
           <div className="lg:col-span-3 space-y-6 flex flex-col justify-between">
             {loading ? (
-              <div className="p-12 flex flex-col items-center justify-center space-y-3 min-h-[300px]">
+              <div className="p-12 flex flex-col items-center justify-center space-y-3 min-h-[350px]">
                 <div className="w-8 h-8 border-4 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
-                <p className="text-slate-500 text-xs">Synchronizing with kitchen records...</p>
+                <p className="text-slate-500 text-xs">Fetching items from kitchen database...</p>
               </div>
             ) : foods.length === 0 ? (
-              <div className="bg-slate-800/30 border border-slate-700/50 rounded-2xl p-12 text-center text-slate-500 min-h-[300px] flex items-center justify-center">
+              <div className="bg-slate-800/30 border border-slate-700/50 rounded-2xl p-12 text-center text-slate-500 min-h-[350px] flex items-center justify-center">
                 No dishes match your search criteria.
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                 {foods.map((food) => {
-                  const targetId = getFoodIdString(food);
+                  const foodId = getFoodId(food);
                   return (
-                    <div key={targetId} className="bg-slate-800/50 backdrop-blur-md border border-slate-700/50 rounded-2xl overflow-hidden hover:border-orange-500/30 transition-all flex flex-col justify-between group">
+                    <div key={foodId || food.name} className="bg-slate-800/50 backdrop-blur-md border border-slate-700/50 rounded-2xl overflow-hidden hover:border-orange-500/30 transition-all flex flex-col justify-between group">
                       <div className="relative w-full aspect-video">
                         <Image
                           src={food.image || "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?q=80&w=400"}
@@ -146,9 +152,9 @@ export default function ExploreMenuPage() {
                           <span className="flex items-center gap-1 text-xs text-amber-400 font-bold"><Star size={12} className="fill-current" /> {food.rating || 0}</span>
                         </div>
 
-                        {/* ডাইনামিক _id প্রপার্টি ভিউ ডিটেইলস লিংক এ অ্যাড করা হয়েছে */}
+                        {/* ডাইনামিক MongoDB _id দিয়ে ডিটেইলস লিংক */}
                         <Link
-                          href={`/menu/${targetId}`}
+                          href={`/menu/${foodId}`}
                           className="w-full flex items-center justify-center gap-1.5 py-2.5 bg-slate-900 border border-slate-700 hover:bg-slate-800 hover:border-slate-600 text-slate-200 rounded-xl text-xs font-bold transition-all"
                         >
                           <Eye size={12} /> View Details
@@ -160,7 +166,7 @@ export default function ExploreMenuPage() {
               </div>
             )}
 
-            {/* Pagination Controls - ব্যাকএন্ড রেসপন্স অনুযায়ী নিয়ন্ত্রিত */}
+            {/* Pagination UI */}
             {!loading && pagination.totalPages > 1 && (
               <div className="border-t border-slate-700/50 pt-6 flex items-center justify-between text-sm text-slate-400 mt-auto">
                 <div>
